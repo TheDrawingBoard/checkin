@@ -10,6 +10,7 @@
 <title>TDB Check-In</title>
 <link rel="apple-touch-icon" href="icon.png">
 <script src="jsQR.js"></script>
+<script async src="events.js" onload="window.__evReady && window.__evReady()"></script>
 <!-- Phone version of the door check-in (built from Check-In App/TDB Check-In.html by make-door-page.py; edit that file, not this one). Same staff code and guest list. -->
 <link rel="icon" href="data:image/png;base64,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">
 <style>
@@ -17,7 +18,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
   body { padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left)); }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 18px 0 40px; display: flex; flex-direction: column; gap: 16px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 18px 0 40px; display: flex; flex-direction: column; gap: 16px; }
   header { display: flex; align-items: center; gap: 12px; }
   header img { width: 34px; height: 34px; border-radius: 8px; }
   header h1 { margin: 0; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; flex: 1; }
@@ -90,6 +91,40 @@
   .camrow select { font-size: 15px; padding: 10px 12px; }
   .scan video { width: min(92vw, 520px); border-radius: 16px; border: 2px solid var(--red-text); background: #000; }
   .hidden { display: none !important; }
+  .evgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .ecard { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); cursor: pointer; transition: transform .25s, border-color .25s; min-width: 0; }
+  .ecard:hover { transform: translateY(-3px); border-color: #3a3a3a; }
+  .ecard .media { position: relative; aspect-ratio: 16/9; overflow: hidden; background: linear-gradient(135deg, #720010, #1a1a1a); }
+  .ecard .media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+  .ecard .media img.bw { filter: grayscale(1) contrast(1.05); }
+  .ecard:hover .media img { transform: scale(1.03); }
+  .ecard .media .ph { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 18px; font-size: 26px; font-weight: 900; text-transform: uppercase; line-height: 1; color: rgba(255,255,255,.9); }
+  .ecard .date-badge { position: absolute; top: 14px; right: 14px; background: #fff; color: #0b0b0b; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 700; padding: 9px 12px; line-height: 1; }
+  .ecard .body { padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .ecard h3 { margin: 0; font-size: 21px; font-weight: 800; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; transition: color .2s; }
+  .ecard:hover h3 { color: var(--red-text); }
+  .ecard .where, .ecard .time { display: flex; gap: 10px; align-items: center; font-size: 15px; color: #cfcfcf; }
+  .ecard .time { align-items: flex-start; text-transform: uppercase; letter-spacing: .14em; font-size: 12px; font-weight: 700; line-height: 1.7; }
+  .ecard .time > span > span { display: block; color: var(--red-text); }
+  .ecard .time > span > span.t-doors { color: var(--ink); }
+  .ecard svg { width: 18px; height: 18px; flex: none; color: #bdbdbd; }
+  .ecard .time svg { color: var(--red-text); margin-top: 2px; }
+  .ecard .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ecard .pills span { background: #3a0b0c; color: var(--red-text); text-transform: uppercase; letter-spacing: .16em; font-size: 11px; font-weight: 700; padding: 8px 12px; }
+  .ecard .count { font-size: 14px; font-weight: 700; color: #6fd39b; }
+  .ecard .count.zero { color: var(--muted); font-weight: 600; }
+  .ecard .count .bar { margin-top: 8px; }
+  .ecard .foot { margin-top: auto; padding-top: 6px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ecard .status { flex: 1; text-transform: uppercase; letter-spacing: .16em; font-size: 12px; font-weight: 600; color: #bdbdbd; }
+  .ecard .status.live { color: #6fd39b; }
+  .ecard .cta { background: none; padding: 6px 0; color: var(--red-text); font-size: 17px; font-weight: 600; border-bottom: 1px solid transparent; border-radius: 0; }
+  .ecard:hover .cta { border-bottom-color: var(--red-text); }
+  .ecard.past .media img:not(.bw) { filter: grayscale(.6); }
+  .evbar { display: flex; align-items: center; gap: 12px; }
+  .evbar .evname { flex: 1; min-width: 0; }
+  .evbar .evname b { display: block; font-size: 20px; overflow-wrap: anywhere; }
+  .evbar .evname span { font-size: 14px; color: var(--muted); }
+  .sect { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 6px 0 -6px; }
 
   /* pop-up windows (note, walk-in, download, settings) */
   dialog { background: #161616; color: var(--ink); border: 1px solid #333; border-radius: 16px; padding: 20px; width: min(92vw, 460px); }
@@ -165,6 +200,23 @@
     <div class="toast" id="signinMsg"></div>
   </section>
 
+  <!-- Home: choose an event -->
+  <section id="home" class="hidden" style="display:flex;flex-direction:column;gap:16px">
+    <header>
+      <img id="homeLogo" alt="">
+      <h1>Events</h1>
+      <div class="sync" id="homeSync"></div>
+    </header>
+    <p class="hint" style="margin:0">Pick the event you're checking guests in for.</p>
+    <div class="evgrid" id="evList"></div>
+    <button type="button" class="ghost small" id="archToggle" style="align-self:flex-start"></button>
+    <div class="evgrid hidden" id="archList"></div>
+    <div class="tools" style="margin-top:8px">
+      <button type="button" class="ghost small" id="homeRefresh">Refresh now</button>
+      <button type="button" class="ghost small" id="homeSignout">Sign out of this device</button>
+    </div>
+  </section>
+
   <!-- Main app -->
   <section id="app" class="hidden" style="display:flex;flex-direction:column;gap:16px">
     <header>
@@ -173,9 +225,10 @@
       <div class="sync" id="sync"><span class="dot off"></span>Connecting…</div>
     </header>
 
-    <div class="panel">
-      <label class="k" for="eventSel">Event</label>
-      <select id="eventSel"></select>
+    <div class="evbar">
+      <button type="button" class="ghost small" id="backBtn" title="Back to the list of events">← Events</button>
+      <div class="evname" id="evName"></div>
+      <select id="eventSel" class="hidden" aria-hidden="true" tabindex="-1"></select>
     </div>
 
     <div class="stats" id="stats">
@@ -303,6 +356,8 @@
   let guests = store.get("tdbGuests", []);
   let lastSync = store.get("tdbSync", "");
   let queue = store.get("tdbQueue", []);            // changes waiting for Wi-Fi
+  let archived = store.get("tdbArchived", []);      // events hidden from the home screen (shared by every device)
+  let view = "home", showArch = false;
   let opts = Object.assign({ sound: true, flash: true, banner: true }, store.get("tdbSignals", {}));
   let online = false, armed = "";
   let saving = 0, recent = [], flushTimer = null, refreshing = false;   // changes being sent right now / just sent
@@ -325,7 +380,7 @@
   /* ---------- sign in ---------- */
   function showSignin(msg) {
     if (BIG_ONLY) { $("bigEv").textContent = "Sign in on the main check-in window first"; return; }
-    $("app").classList.add("hidden"); $("signin").classList.remove("hidden");
+    $("app").classList.add("hidden"); $("home").classList.add("hidden"); $("signin").classList.remove("hidden");
     const t = $("signinMsg"); t.className = "toast" + (msg ? " bad" : ""); t.textContent = msg || "";
     $("keyInput").focus();
   }
@@ -340,6 +395,7 @@
       store.set("tdbKey", key); online = true; gotGuests(r); startApp();
     } catch (err) { showSignin("Couldn't reach the guest list. Check the Wi-Fi and try again."); }
   });
+  $("homeSignout").addEventListener("click", () => $("signoutBtn").click());
   $("signoutBtn").addEventListener("click", () => {
     if (queue.length && !confirmTwice("signout", "There are changes waiting to sync. Tap again to sign out anyway.")) return;
     ["tdbKey", "tdbGuests", "tdbSync", "tdbQueue"].forEach(store.del);
@@ -349,11 +405,12 @@
   /* ---------- data ---------- */
   function gotGuests(r) {
     guests = r.guests || [];
+    if (Array.isArray(r.archived)) archived = r.archived;
     const cutoff = Date.now() - 60000;   // keep this device's recent and not-yet-synced changes visible,
     recent = recent.filter(x => x.t > cutoff);   // so a list fetched mid-save never flips a guest back
     recent.forEach(x => applyLocal(x.p)); queue.forEach(applyLocal);
     lastSync = r.at || new Date().toISOString();
-    store.set("tdbGuests", guests); store.set("tdbSync", lastSync);
+    store.set("tdbGuests", guests); store.set("tdbSync", lastSync); store.set("tdbArchived", archived);
   }
   async function refresh() {
     if (refreshing) return; refreshing = true;
@@ -397,6 +454,7 @@
     else if (p.api === "walkin") { if (!guests.some(g => g.id === p.id)) guests.push(walkinGuest(p)); }
     else if (p.api === "unwalkin") guests = guests.filter(g => g.id !== p.id);
     else if (p.api === "note") { const g = guests.find(x => x.id === p.id); if (g) g.note = p.note; }
+    else if (p.api === "archive") { archived = archived.filter(x => x !== p.event); if (p.on === "1") archived.push(p.event); store.set("tdbArchived", archived); }
   }
   function walkinGuest(p) {
     const party = Number(p.party) || 1;
@@ -448,8 +506,12 @@
     if (!c && g.inCount >= g.party) { toast("warn", "Already checked in", g.name); signal("warn", "Already checked in", g.name); return; }
     const label = nowLabel(), who = c ? c.name : g.name;
     markLocal(code, label); render();
-    toast("ok", "✓ Checked in: " + who, (c && c.label ? c.label + " · " : "") + g.event);
-    signal("ok", "Checked in", who + (c && c.label ? " · " + c.label : g.party > 1 && !c ? " · party of " + g.party : ""));
+    const other = $("eventSel").value && g.event !== $("eventSel").value;
+    if (other) { toast("warn", "✓ Checked in, but this ticket is for another event", who + " · " + g.event); signal("warn", "Different event", who + " · " + evParts(g.event).title); }
+    else {
+      toast("ok", "✓ Checked in: " + who, (c && c.label ? c.label + " · " : "") + g.event);
+      signal("ok", "Checked in", who + (c && c.label ? " · " + c.label : g.party > 1 && !c ? " · party of " + g.party : ""));
+    }
     const r = await send({ api: "checkin", code, label });
     if (r && !r.ok && r.error === "cancelled") { toast("bad", "Cancelled: do not admit", g.name); signal("bad", "Cancelled", "Do not admit · " + g.name); }
     else if (r && r.already) { toast("warn", "Already checked in at " + r.at, (r.name || g.name) + " (by another device)"); signal("warn", "Already checked in", (r.name || g.name) + " · at " + r.at); }
@@ -481,7 +543,7 @@
   }
   $("walkBtn").addEventListener("click", () => {
     const ev = $("eventSel").value;
-    if (!ev) { toast("warn", "Pick an event first", "Choose tonight's event at the top, then add the walk-in."); $("eventSel").focus(); return; }
+    if (!ev) { toast("warn", "Pick an event first", "Go back to Events and open tonight's event, then add the walk-in."); return; }
     $("walkEv").textContent = ev + ". They're checked in as soon as you add them.";
     $("wName").value = ""; $("wParty").value = 1; $("wPrice").value = prices[ev] != null ? prices[ev] : "";
     setPay(prices[ev] ? "Cash" : "Free"); $("walkDlg").showModal(); $("wName").focus();
@@ -559,13 +621,122 @@
     return { all, inn, left: Math.max(0, all - inn), walkPeople: walk.reduce((a, g) => a + g.party, 0), walkParties: walk.length,
       cash: sum("Cash"), card: sum("Card"), free: walk.filter(g => g.pay === "Free" || g.pay === "Comp").reduce((a, g) => a + g.party, 0) };
   }
+  // "Winter Wonder Session · Saturday, December 19, 2026" -> title + date (+ a sortable time, if the date can be read)
+  function evParts(ev) {
+    const i = String(ev).lastIndexOf(" · "), title = i > 0 ? ev.slice(0, i) : String(ev), date = i > 0 ? ev.slice(i + 3) : "";
+    let t = NaN;
+    if (date) {
+      const wd = (date.match(/^([A-Za-z]{3})[a-z]*,/) || [])[1], bare = date.replace(/^[A-Za-z]+,\s*/, ""), now = new Date();
+      if (/\d{4}/.test(bare)) t = Date.parse(bare);
+      else {   // no year (e.g. "Fri, Dec 4"): the nearby year whose weekday matches, else the closest one
+        const opts = [-1, 0, 1].map(k => Date.parse(bare + " " + (now.getFullYear() + k))).filter(x => !isNaN(x));
+        const fit = opts.filter(x => !wd || new Date(x).toLocaleDateString("en-US", { weekday: "short" }) === wd);
+        t = (fit.length ? fit : opts).sort((x, y) => Math.abs(x - now) - Math.abs(y - now))[0];
+        if (t === undefined) t = NaN;
+      }
+    }
+    return { title, date, t };
+  }
+  // Website event details (flyer/photo, venue, times, tags) from the event list published with the phone app.
+  const SITE = "https://thedrawingboard.github.io/checkin/";
+  const IMG_BASE = /github\.io$/.test(location.hostname) ? "" : SITE;
+  window.__evReady = () => render();
+  function siteEvent(name) {
+    const E = Array.isArray(window.EVENTS) ? window.EVENTS : [], ep = evParts(name), low = ep.title.toLowerCase();
+    const c = E.filter(e => String(e.title || "").toLowerCase() === low);
+    if (c.length < 2 || isNaN(ep.t)) return c[0] || null;
+    return c.slice().sort((a, b) => Math.abs(Date.parse(a.start) - ep.t) - Math.abs(Date.parse(b.start) - ep.t))[0];
+  }
+  function evTime(name) { const se = siteEvent(name); return se && !isNaN(Date.parse(se.start)) ? Date.parse(se.start) : evParts(name).t; }
+  const hm = s => { const [h, m] = String(s).split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? " AM" : " PM"); };
+  const SVG = {
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  };
+  const svg = k => { const t = document.createElement("template"); t.innerHTML = SVG[k]; return t.content.firstChild; };
+  function evCard(ev, isArch) {
+    const ep = evParts(ev), se = siteEvent(ev), t = totals(guests.filter(g => g.event === ev));
+    const when = evTime(ev), day = 864e5, today = new Date(); today.setHours(0, 0, 0, 0);
+    const past = !isNaN(when) && when < today.getTime(), isToday = !isNaN(when) && when >= today.getTime() && when < today.getTime() + day;
+    const card = el("div", "ecard" + (past ? " past" : ""));
+    // picture + date badge
+    const media = el("div", "media"), src = se && (se.image || se.photo);
+    if (src && /^images\/[\w./-]+$/.test(src)) {
+      const img = el("img", se.image ? "" : "bw"); img.alt = ""; img.loading = "lazy"; img.src = IMG_BASE + src;
+      img.onerror = () => { img.remove(); media.prepend(el("div", "ph", ep.title)); };
+      media.append(img);
+    } else media.append(el("div", "ph", ep.title));
+    const badge = !isNaN(when) ? new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
+    if (badge) media.append(el("span", "date-badge", badge));
+    // text
+    const body = el("div", "body");
+    body.append(el("h3", "", se ? se.title : ep.title));
+    const venue = se ? se.venue : "";
+    if (venue) { const w = el("div", "where"); w.append(svg("pin"), el("span", "", venue)); body.append(w); }
+    const lines = [];
+    if (se && se.start) {
+      const st = se.start.slice(11, 16), en = (se.end || "").slice(11, 16);
+      if (se.doors) lines.push(["t-doors", "Doors open @ " + hm(se.doors)], ["", "Music begins @ " + hm(st)]);
+      else lines.push(["", hm(st) + (en ? " – " + hm(en) : "")]);
+    } else if (ep.date) lines.push(["", ep.date]);
+    if (lines.length) { const tm = el("div", "time"), sp = el("span"); lines.forEach(([c, x]) => sp.append(el("span", c, x))); tm.append(svg("clock"), sp); body.append(tm); }
+    const pills = se ? [se.series === "coffee-collab" ? "Coffee Collab" : se.series === "live-music" ? "Live Music" : "", ...(se.tags || [])].filter(Boolean) : [];
+    if (pills.length) { const pb = el("div", "pills"); pills.forEach(x => pb.append(el("span", "", x))); body.append(pb); }
+    const cnt = el("div", "count" + (t.all ? "" : " zero"), t.all ? t.inn + " of " + t.all + " checked in" + (t.walkPeople ? " · " + t.walkPeople + " walk-in" + (t.walkPeople === 1 ? "" : "s") : "") : "No guests yet");
+    if (t.all) { const b = el("div", "bar"), i = el("i"); i.style.width = Math.round(t.inn / t.all * 100) + "%"; b.append(i); cnt.append(b); }
+    body.append(cnt);
+    const foot = el("div", "foot");
+    foot.append(el("span", "status" + (isToday ? " live" : ""), isToday ? "Tonight" : past ? "Event ended" : isNaN(when) ? "" : "Upcoming"));
+    const ab = el("button", "ghost small", isArch ? "Restore" : "Archive"); ab.type = "button";
+    ab.title = isArch ? "Show this event on the home screen again" : "Hide this event from the home screen (for every device)";
+    ab.onclick = (e) => { e.stopPropagation(); setArchived(ev, !isArch); };
+    const cta = el("button", "cta", "Open check-in"); cta.type = "button";
+    foot.append(ab, cta); body.append(foot);
+    card.append(media, body);
+    card.onclick = () => openEvent(ev);
+    return card;
+  }
+  function renderHome() {
+    const evs = events(), now = Date.now();
+    const order = (a, b) => {
+      const A = evTime(a), B = evTime(b), ua = isNaN(A), ub = isNaN(B);
+      if (ua || ub) return ua - ub || a.localeCompare(b);
+      const pa = A < now - 864e5, pb = B < now - 864e5;
+      return pa - pb || (pa ? B - A : A - B);      // upcoming soonest first, then past (newest first)
+    };
+    const live = evs.filter(e => !archived.includes(e)).sort(order), arch = evs.filter(e => archived.includes(e)).sort(order);
+    const box = $("evList"); box.replaceChildren();
+    if (!live.length) box.append(el("div", "empty", evs.length ? "Every event is archived." : "No events with guests yet."));
+    live.forEach(e => box.append(evCard(e, false)));
+    $("archToggle").classList.toggle("hidden", !arch.length);
+    $("archToggle").textContent = (showArch ? "Hide" : "Show") + " archived events (" + arch.length + ")";
+    const ab = $("archList"); ab.classList.toggle("hidden", !showArch || !arch.length); ab.replaceChildren();
+    arch.forEach(e => ab.append(evCard(e, true)));
+  }
+  async function setArchived(ev, on) {
+    const p = { api: "archive", event: ev, on: on ? "1" : "0" };
+    applyLocal(p); render();
+    await send(p); render();
+  }
+  function openEvent(ev) {
+    store.set("tdbEvent", ev); view = "event"; $("find").value = ""; $("toast").className = "toast";
+    $("home").classList.add("hidden"); $("app").classList.remove("hidden");
+    render(); window.scrollTo(0, 0);
+  }
+  function showHome() {
+    view = "home"; closeMenu();
+    $("app").classList.add("hidden"); $("signin").classList.add("hidden"); $("home").classList.remove("hidden");
+    render(); window.scrollTo(0, 0);
+  }
   function current() { const v = $("eventSel").value; return guests.filter(g => !v || g.event === v); }
   function render() {
     // sync status
-    const s = $("sync"); s.replaceChildren(el("span", "dot" + (online ? "" : " off")));
     const when = lastSync ? new Date(lastSync).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" }) : "never";
-    s.append(saving ? "Saving…" : online ? "Live · updated " + when : "Offline · last update " + when);
-    if (queue.length) { s.append(document.createElement("br"), el("b", "", queue.length + " change" + (queue.length === 1 ? "" : "s") + " waiting to sync")); }
+    for (const s of [$("sync"), $("homeSync")]) {
+      s.replaceChildren(el("span", "dot" + (online ? "" : " off")));
+      s.append(saving ? "Saving…" : online ? "Live · updated " + when : "Offline · last update " + when);
+      if (queue.length) { s.append(document.createElement("br"), el("b", "", queue.length + " change" + (queue.length === 1 ? "" : "s") + " waiting to sync")); }
+    }
 
     // event picker
     const sel = $("eventSel"), evs = events(), cur = store.get("tdbEvent", "") || sel.value;
@@ -573,6 +744,8 @@
       sel.replaceChildren(new Option("All events", ""), ...evs.map(e => new Option(e, e)));
     }
     sel.value = evs.includes(cur) ? cur : "";
+    const ep = evParts(sel.value); $("evName").replaceChildren(el("b", "", ep.title || "All events"), el("span", "", ep.date));
+    if (!BIG_ONLY && view === "home") renderHome();
 
     // stats
     const list = current(), t = totals(list);
@@ -726,6 +899,10 @@
   });
   $("eventSel").addEventListener("change", () => { store.set("tdbEvent", $("eventSel").value); render(); });
   $("refreshBtn").addEventListener("click", refresh);
+  $("homeRefresh").addEventListener("click", refresh);
+  $("backBtn").addEventListener("click", showHome);
+  $("archToggle").addEventListener("click", () => { showArch = !showArch; render(); });
+  { const logo = document.querySelector("#signin img"); if (logo) $("homeLogo").src = logo.src; }
 
   // Camera QR scanning: the browser's own reader where it has one (Chrome, Edge, Android), else jsQR
   // (loaded by the phone page, /door, so iPhones can scan too). Otherwise use a phone camera or USB scanner.
@@ -797,8 +974,7 @@
 
   /* ---------- start ---------- */
   function startApp() {
-    $("signin").classList.add("hidden"); $("app").classList.remove("hidden");
-    render(); $("find").focus();
+    showHome();
   }
   if (BIG_ONLY) { $("big").classList.add("open"); render(); if (key) refresh(); else showSignin(""); }
   else if (!key) showSignin("");
