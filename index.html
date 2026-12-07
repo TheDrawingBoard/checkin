@@ -364,9 +364,12 @@
 
   const call = async (params) => {
     const url = API + "?" + new URLSearchParams({ ...params, key }).toString();
-    const res = await fetch(url, { cache: "no-store", redirect: "follow" });
-    if (!res.ok) throw new Error("http " + res.status);
-    return res.json();
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);   // never wait forever (iPhones can leave a request hanging after the app is put away)
+    try {
+      const res = await fetch(url, { cache: "no-store", redirect: "follow", signal: ctl.signal });
+      if (!res.ok) throw new Error("http " + res.status);
+      return await res.json();
+    } finally { clearTimeout(t); }
   };
   const codeFrom = (text) => {                      // accepts a code, or the QR's link (…?c=TDB-XXXXXX)
     const m = String(text).toUpperCase().match(/TDB-[A-Z0-9]{6}/);
@@ -412,15 +415,28 @@
     lastSync = r.at || new Date().toISOString();
     store.set("tdbGuests", guests); store.set("tdbSync", lastSync); store.set("tdbArchived", archived);
   }
+  let refreshStarted = 0;
   async function refresh() {
-    if (refreshing) return; refreshing = true;
-    try {
-      await flushQueue();
-      const r = await call({ api: "guests" });
-      if (!r.ok) { if (r.error === "key") return showSignin("The staff code changed. Enter the new one."); throw new Error(r.error); }
-      online = true; gotGuests(r);
-    } catch (err) { online = false; }
-    refreshing = false; render();
+    if (refreshing && Date.now() - refreshStarted < 30000) return refreshing;   // one already running: share it
+    refreshStarted = Date.now();
+    const run = (async () => {
+      try {
+        await flushQueue();
+        const r = await call({ api: "guests" });
+        if (!r.ok) { if (r.error === "key") { showSignin("The staff code changed. Enter the new one."); return false; } throw new Error(r.error); }
+        online = true; gotGuests(r); return true;
+      } catch (err) { online = false; return false; }
+      finally { if (refreshing === run) refreshing = false; render(); }
+    })();
+    refreshing = run;
+    return run;
+  }
+  async function refreshClick(btn) {               // the "Refresh now" buttons: show that something happened
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = "Refreshing…";
+    const ok = await refresh();
+    btn.textContent = ok ? "Updated ✓" : "Couldn't connect. Tap to try again";
+    setTimeout(() => { btn.disabled = false; btn.textContent = "Refresh now"; }, ok ? 1500 : 2500);
   }
   const paramsOf = q => q.api ? q : { api: q.undo ? "undo" : "checkin", code: q.code };   // older saved entries
   async function flushQueue() {
@@ -898,8 +914,8 @@
     if (code) { $("find").value = ""; checkIn(code); render(); $("find").focus(); }
   });
   $("eventSel").addEventListener("change", () => { store.set("tdbEvent", $("eventSel").value); render(); });
-  $("refreshBtn").addEventListener("click", refresh);
-  $("homeRefresh").addEventListener("click", refresh);
+  $("refreshBtn").addEventListener("click", e => refreshClick(e.currentTarget));
+  $("homeRefresh").addEventListener("click", e => refreshClick(e.currentTarget));
   $("backBtn").addEventListener("click", showHome);
   $("archToggle").addEventListener("click", () => { showArch = !showArch; render(); });
   { const logo = document.querySelector("#signin img"); if (logo) $("homeLogo").src = logo.src; }
@@ -980,6 +996,8 @@
   else if (!key) showSignin("");
   else { startApp(); refresh(); }
   setInterval(() => { if (key && !document.hidden && !saving) refresh(); }, 8000);   // live updates over Wi-Fi
+  window.addEventListener("pageshow", () => { if (key) refresh(); });   // iPhone home-screen app brought back
+  window.addEventListener("focus", () => { if (key) refresh(); });
   window.addEventListener("online", refresh);
   document.addEventListener("visibilitychange", () => { if (!document.hidden && key) refresh(); });
 })();
