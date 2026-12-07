@@ -48,7 +48,9 @@
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
   .row > * { flex: 1; min-width: 0; }
   .row > button { flex: none; }
-  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+  .tools > button { flex: 0 0 186px; line-height: 1.25; }          /* same width, evenly spaced, centered under the section */
+  @media (max-width: 520px) { .tools > button { flex-basis: calc(50% - 5px); } }   /* phones: two per row */
   .toast { border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 700; display: none; }
   .toast small { display: block; font-size: 14px; font-weight: 500; opacity: .9; margin-top: 2px; }
   .toast.ok { display: block; background: #13361f; border: 1px solid var(--ok); }
