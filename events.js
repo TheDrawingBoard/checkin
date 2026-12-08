@@ -200,7 +200,7 @@ window.EVENTS = [
     end:   "2026-11-06T21:00",
     venue: "Inheritance Kitchen + Juicery",
     address: "108 S Detroit Ave, Tulsa, OK 74120",
-    image: "",
+    image: "images/autumn-acoustics-flyer-16x9.webp",
     accent: "#1a1a1a",
     summary: "An acoustic evening at Inheritance Kitchen + Juicery.",
     description: [
@@ -226,7 +226,7 @@ window.EVENTS = [
     end:   "2026-06-26T21:00",
     venue: "Sunny Rae Room",
     address: "107 N Armstrong St, Bixby, OK 74008",
-    image: "",
+    image: "images/summer-sessions-flyer-16x9.webp",
     accent: "#1a1a1a",
     summary: "A summer night of live music at Sunny Rae Room in Bixby.",
     description: [
@@ -250,7 +250,7 @@ window.EVENTS = [
     end:   "2026-05-22T21:00",
     venue: "She Brews Coffee Roasters",
     address: "1 N Lewis Ave, Tulsa, OK 74110",
-    image: "",
+    image: "images/second-draft-flyer-16x9.webp",
     accent: "#1a1a1a",
     summary: "Our second gathering, at She Brews Coffee Roasters.",
     description: [
@@ -275,7 +275,7 @@ window.EVENTS = [
     end:   "2026-03-20T22:00",
     venue: "Paréa Coffee",
     address: "10111 E 81st St, Suite A, Tulsa, OK 74133",
-    image: "",
+    image: "images/first-draft-flyer-16x9.webp",
     accent: "#1a1a1a",
     summary: "Where it all began: our first gathering, sold out at Paréa Coffee.",
     description: [
