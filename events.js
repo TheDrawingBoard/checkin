@@ -219,6 +219,29 @@ window.EVENTS = [
 
   // ---- Past experiences (details from Eventbrite) ----
   {
+    id: "summer-sessions-sep",
+    title: "Summer Sessions",
+    hidden: true,                       // only used by the check-in app (not shown on the website)
+    series: "live-music",
+    doors: "17:30",
+    start: "2026-09-12T18:30",
+    end:   "2026-09-12T21:00",
+    venue: "Sunny Rae Room",
+    address: "107 N Armstrong St, Bixby, OK 74008",
+    image: "",
+    accent: "#1a1a1a",
+    summary: "",
+    description: [],
+    lineup: [],
+    details: [],
+    refundPolicy: "",
+    tickets: [
+      { name: "General Admission", price: 15, link: "", soldOut: true, note: "" },
+    ],
+    gallery: [],
+  },
+
+  {
     id: "summer-sessions",
     title: "Summer Sessions",
     photo: "images/photos/tdb-17.webp",

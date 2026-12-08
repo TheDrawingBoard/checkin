@@ -121,7 +121,9 @@
   .ecard .status.live { color: #6fd39b; }
   .ecard .cta { background: none; padding: 6px 0; color: var(--red-text); font-size: 17px; font-weight: 600; border-bottom: 1px solid transparent; border-radius: 0; }
   .ecard:hover .cta { border-bottom-color: var(--red-text); }
-  .ecard.past .media img:not(.bw) { filter: grayscale(.6); }
+  .ecard.past .media img { filter: grayscale(1) brightness(.72) contrast(1.05); }
+  .ecard .where.ec-date { color: var(--ink); font-weight: 600; }
+  .ecard .where.ec-date svg { color: #bdbdbd; }
   .evbar { display: flex; align-items: center; gap: 12px; }
   .evbar .evname { flex: 1; min-width: 0; }
   .evposter { width: 100%; max-width: 620px; margin: 0 auto; aspect-ratio: 16/9; border-radius: 14px; overflow: hidden; border: 1px solid var(--line, rgba(255,255,255,.12)); background: #111; }
@@ -685,6 +687,7 @@
   const hm = s => { const [h, m] = String(s).split(":").map(Number); return (h % 12 || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? " AM" : " PM"); };
   const SVG = {
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   };
   const svg = k => { const t = document.createElement("template"); t.innerHTML = SVG[k]; return t.content.firstChild; };
@@ -705,14 +708,15 @@
     // text
     const body = el("div", "body");
     body.append(el("h3", "", se ? se.title : ep.title));
+    if (!isNaN(when)) { const dl = el("div", "where ec-date"); dl.append(svg("cal"), el("span", "", new Date(when).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }))); body.append(dl); }
     const venue = se ? se.venue : "";
     if (venue) { const w = el("div", "where"); w.append(svg("pin"), el("span", "", venue)); body.append(w); }
     const lines = [];
     if (se && se.start) {
-      const st = se.start.slice(11, 16), en = (se.end || "").slice(11, 16);
-      if (se.doors) lines.push(["t-doors", "Doors open @ " + hm(se.doors)], ["", "Music begins @ " + hm(st)]);
-      else lines.push(["", hm(st) + (en ? " – " + hm(en) : "")]);
-    } else if (ep.date) lines.push(["", ep.date]);
+      const st = se.start.slice(11, 16), lead = se.series === "live-music" ? "Music begins @ " : "Starts @ ";
+      if (se.doors) lines.push(["t-doors", "Doors open @ " + hm(se.doors)]);
+      lines.push(["", lead + hm(st)]);
+    }
     if (lines.length) { const tm = el("div", "time"), sp = el("span"); lines.forEach(([c, x]) => sp.append(el("span", c, x))); tm.append(svg("clock"), sp); body.append(tm); }
     const pills = se ? [se.series === "coffee-collab" ? "Coffee Collab" : se.series === "live-music" ? "Live Music" : "", ...(se.tags || [])].filter(Boolean) : [];
     if (pills.length) { const pb = el("div", "pills"); pills.forEach(x => pb.append(el("span", "", x))); body.append(pb); }
