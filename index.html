@@ -630,7 +630,18 @@
     if (sub) t.append(el("small", "", sub));
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = "toast"; }, 6000);
   }
-  function events() { return [...new Set(guests.map(g => g.event))]; }
+  // Every event that has guests, plus every event on the website (so an event shows up before anyone buys a ticket).
+  function events() {
+    const list = [...new Set(guests.map(g => g.event))];
+    const E = Array.isArray(window.EVENTS) ? window.EVENTS : [];
+    const have = new Set(list.map(siteEvent).filter(Boolean));
+    E.forEach(e => {
+      if (!e || e.hidden || /^test\b/i.test(e.title || "") || have.has(e) || isNaN(Date.parse(e.start))) return;
+      const d = new Date(e.start);
+      list.push(e.title + " · " + d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }));
+    });
+    return list;
+  }
   function totals(list) {
     const live = list.filter(g => !isCancelled(g));
     const all = live.reduce((a, g) => a + g.party, 0), inn = live.reduce((a, g) => a + Math.min(g.party, g.inCount), 0);
@@ -661,7 +672,8 @@
   window.__evReady = () => render();
   function siteEvent(name) {
     const E = Array.isArray(window.EVENTS) ? window.EVENTS : [], ep = evParts(name), low = ep.title.toLowerCase();
-    const c = E.filter(e => String(e.title || "").toLowerCase() === low);
+    let c = E.filter(e => String(e.title || "").toLowerCase() === low);
+    if (!isNaN(ep.t)) c = c.filter(e => isNaN(Date.parse(e.start)) || Math.abs(Date.parse(e.start) - ep.t) < 3 * 864e5);   // same title, different night: not this event
     if (c.length < 2 || isNaN(ep.t)) return c[0] || null;
     return c.slice().sort((a, b) => Math.abs(Date.parse(a.start) - ep.t) - Math.abs(Date.parse(b.start) - ep.t))[0];
   }
@@ -724,7 +736,7 @@
     };
     const live = evs.filter(e => !archived.includes(e)).sort(order), arch = evs.filter(e => archived.includes(e)).sort(order);
     const box = $("evList"); box.replaceChildren();
-    if (!live.length) box.append(el("div", "empty", evs.length ? "Every event is archived." : "No events with guests yet."));
+    if (!live.length) box.append(el("div", "empty", evs.length ? "Every event is archived." : "No events yet."));
     live.forEach(e => box.append(evCard(e, false)));
     $("archToggle").classList.toggle("hidden", !arch.length);
     $("archToggle").textContent = (showArch ? "Hide" : "Show") + " archived events (" + arch.length + ")";
