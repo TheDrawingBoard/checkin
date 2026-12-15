@@ -99,22 +99,22 @@ window.EVENTS = [
     featured: true,
     start: "2026-12-19T18:30",
     end:   "2026-12-19T20:30",                 // end time is a guess, change if needed
-    venue: "Location to be announced",
-    address: "",                               // add the street address once the venue is set (turns on the map + directions)
+    venue: "Chimera Cafe",
+    address: "212 N Main St, Tulsa, OK 74103",
     image: "images/winter-wonder-flyer-16x9.webp",       // wide flyer: event page banner, event cards
     imageTall: "images/winter-wonder-flyer-4x5.webp",    // tall flyer: home page tile
     accent: "#720010",
-    summary: "A cozy winter night of live music, art, and community. Location to be announced soon.",
+    summary: "A cozy winter night of live music, art, and community at Chimera Cafe.",
     description: [
-      "Join us Saturday, December 19 for Winter Wonder Session, a cozy winter night of live music, art, and community with The Drawing Board. Doors open at 6 PM and the show starts at 6:30 PM.",
-      "We'll share the location and lineup soon. Check back here or follow us on Instagram for updates."
+      "Join us Saturday, December 19 at Chimera Cafe for Winter Wonder Session, a cozy winter night of live music, art, and community with The Drawing Board. Doors open at 6 PM and the show starts at 6:30 PM.",
+      "We'll share the lineup soon. Check back here or follow us on Instagram for updates."
     ],
     lineup: [],
     details: [
       "Doors open at 6 PM, show starts at 6:30 PM",
       "$15 per person, up to 10 tickets per order",
       "Each ticket gets its own QR code by email",
-      "Location to be announced",
+      "Chimera Cafe, 212 N Main St in downtown Tulsa",
     ],
     refundPolicy: "",
     // Live Stripe Payment Link (plink_1UjvtdAqmvWRxKiChsesG9YI). Buyers can pick 1–10 tickets at checkout (set in Stripe).
