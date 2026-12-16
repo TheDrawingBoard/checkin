@@ -826,6 +826,7 @@
     top.append(el("div", "name", g.name), pill, more);
     const meta = walk ? g.source + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
     card.append(top, el("div", "meta", meta));
+    if (g.bought) card.append(el("div", "meta bought", (walk ? "Added " : g.source === "RSVP" ? "Reserved " : "Bought ") + g.bought));
     if (g.note) card.append(el("div", "note", g.note));
     if (cancelled) return card;
     if (walk) {                     // added ahead of time: check in the whole party when they arrive
@@ -886,7 +887,7 @@
   function exportRows() {
     const rows = [];
     for (const g of current().slice().sort((a, b) => a.event.localeCompare(b.event) || a.name.localeCompare(b.name))) {
-      const base = { event: g.event, source: g.source, note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
+      const base = { event: g.event, source: g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
       const pay = g.source === "Walk-in" ? g.pay : "", amt = g.source === "Walk-in" && (g.pay === "Cash" || g.pay === "Card") ? (g.amount || 0) : "";
       if (g.codes.length) g.codes.forEach(c => rows.push({ ...base, name: c.name || g.name, ticket: c.label || "", code: c.code, party: 1, inn: c.in ? "Yes" : "No", time: c.in || "", pay: "", amt: "" }));
       else rows.push({ ...base, name: g.name, ticket: "", code: "", party: g.party, inn: g.inCount >= g.party ? "Yes" : g.inCount ? g.inCount + " of " + g.party : "No", time: g.source === "Walk-in" ? g.at || "" : "", pay, amt });
@@ -901,8 +902,8 @@
   $("dlCsv").onclick = () => {
     const cell = v => { let s = String(v == null ? "" : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const t = totals(current());
-    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
-    exportRows().forEach(r => lines.push([r.event, r.name, r.ticket, r.code, r.source, r.party, r.inn, r.time, r.pay, r.amt === "" ? "" : r.amt.toFixed(2), r.note, r.status]));
+    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
+    exportRows().forEach(r => lines.push([r.event, r.name, r.ticket, r.code, r.source, r.bought, r.party, r.inn, r.time, r.pay, r.amt === "" ? "" : r.amt.toFixed(2), r.note, r.status]));
     lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople],
       ["Door sales, cash", t.cash.toFixed(2)], ["Door sales, card", t.card.toFixed(2)], ["Door sales, total", (t.cash + t.card).toFixed(2)], ["Downloaded", new Date().toLocaleString("en-US")]);
     const blob = new Blob(["﻿" + lines.map(l => l.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
@@ -913,8 +914,8 @@
   $("dlPdf").onclick = () => {
     const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
     const t = totals(current()), rows = exportRows();
-    const table = (title, list) => !list.length ? "" : `<h2>${esc(title)} (${list.reduce((a, r) => a + r.party, 0)})</h2><table><thead><tr><th>Name</th><th>Ticket / party</th><th>Source</th><th>Time</th><th>Payment</th><th>Note</th></tr></thead><tbody>${
-      list.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.ticket || (r.party > 1 ? "Party of " + r.party : ""))}</td><td>${esc(r.source)}</td><td>${esc(r.time)}</td><td>${esc(r.pay ? r.pay + (r.amt !== "" ? " " + money(r.amt) : "") : "")}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table>`;
+    const table = (title, list) => !list.length ? "" : `<h2>${esc(title)} (${list.reduce((a, r) => a + r.party, 0)})</h2><table><thead><tr><th>Name</th><th>Ticket / party</th><th>Source</th><th>Bought</th><th>Time</th><th>Payment</th><th>Note</th></tr></thead><tbody>${
+      list.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.ticket || (r.party > 1 ? "Party of " + r.party : ""))}</td><td>${esc(r.source)}</td><td>${esc(r.bought)}</td><td>${esc(r.time)}</td><td>${esc(r.pay ? r.pay + (r.amt !== "" ? " " + money(r.amt) : "") : "")}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table>`;
     const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(fileName("pdf").replace(/\.pdf$/, ""))}</title><style>
       @page{margin:14mm} body{font:12px/1.4 -apple-system,Helvetica,Arial,sans-serif;color:#111;margin:0}
       h1{font-size:20px;margin:0 0 2px;letter-spacing:.06em;text-transform:uppercase} .sub{color:#666;margin:0 0 14px}
