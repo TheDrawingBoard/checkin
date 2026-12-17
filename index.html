@@ -139,7 +139,7 @@
   dialog p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
   dialog form { display: flex; flex-direction: column; gap: 14px; }
   dialog .acts { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
-  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
   .seg button { background: #0f0f0f; border: 1px solid var(--line); color: var(--ink); padding: 10px 6px; font-size: 15px; }
   .seg button[aria-pressed="true"] { background: var(--red); border-color: var(--red); color: #fff; }
   .step { display: flex; align-items: center; gap: 8px; }
