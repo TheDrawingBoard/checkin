@@ -249,7 +249,7 @@
     <form class="panel row" id="findForm" autocomplete="off">
       <input id="find" placeholder="Search a name, or scan / type a code" spellcheck="false" aria-label="Search a guest or scan a code">
       <button type="button" class="ghost" id="scanBtn" title="Scan a QR code with this device's camera">Scan QR</button>
-      <button type="button" id="walkBtn" title="Add a walk-in, or put someone on the list before the event">+ Walk-in</button>
+      <button type="button" id="walkBtn" title="Add a walk-in, comp or free ticket, now or before the event">+ Add Ticket</button>
     </form>
     <p class="hint" style="margin:-8px 4px 0">Tap Scan QR to use the camera. A guest who can't find their email can be found by name.</p>
 
@@ -308,11 +308,13 @@
 <dialog id="walkDlg">
   <form method="dialog" id="walkForm">
     <div><h2>Add a guest</h2><p id="walkEv"></p></div>
-    <div><label class="k" for="wName">Name (optional)</label><input id="wName" maxlength="80" autocomplete="off" placeholder="Walk-in"></div>
+    <div><label class="k" for="wName">Name (optional)</label><input id="wName" maxlength="80" autocomplete="off" placeholder="Guest"></div>
     <div><label class="k" for="wParty">How many people</label>
       <div class="step"><button type="button" class="ghost" id="wMinus" aria-label="One fewer">−</button><input id="wParty" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" class="ghost" id="wPlus" aria-label="One more">+</button></div></div>
+    <div><label class="k">Ticket type</label>
+      <div class="seg" id="wType"><button type="button" data-v="Walk-in">Walk-in</button><button type="button" data-v="Comp">Comp</button><button type="button" data-v="Free">Free</button></div></div>
     <div><label class="k">Payment</label>
-      <div class="seg" id="wPay"><button type="button" data-v="Cash">Cash</button><button type="button" data-v="Card">Card</button><button type="button" data-v="Free">Free</button><button type="button" data-v="Comp">Comp</button></div></div>
+      <div class="seg" id="wPay"><button type="button" data-v="Cash">Cash</button><button type="button" data-v="Card">Card</button><button type="button" data-v="Free">Free</button></div></div>
     <div id="wAmtBox"><label class="k" for="wPrice">Price per person</label>
       <div class="money"><span>$</span><input id="wPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
       <p class="hint" id="wTotal" style="margin:6px 0 0"></p></div>
@@ -483,8 +485,8 @@
   function walkinGuest(p) {
     const party = Number(p.party) || 1;
     const here = p.in !== "0";
-    return { id: p.id, source: "Walk-in", event: p.event, name: p.name || "Walk-in", party, status: here ? "Checked in" : "Added", inCount: here ? party : 0, codes: [],
-      pay: p.pay, amount: Number(p.amount) || 0, at: p.label || nowLabel() };
+    return { id: p.id, source: "Walk-in", event: p.event, name: p.name || p.type || "Walk-in", party, status: here ? "Checked in" : "Added", inCount: here ? party : 0, codes: [],
+      type: p.type || "Walk-in", pay: p.pay, amount: Number(p.amount) || 0, at: p.label || nowLabel() };
   }
   function markLocal(code, at, undo) {
     for (const g of guests) {
@@ -556,11 +558,15 @@
   }
 
   /* ---------- walk-ins + door sales ---------- */
-  let wPay = "Cash";
+  let wPay = "Cash", wType = "Walk-in";
   const prices = store.get("tdbPrices", {});
   function setPay(v) {
     wPay = v; [...$("wPay").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
-    $("wAmtBox").classList.toggle("hidden", v === "Free" || v === "Comp"); walkTotal();
+    $("wAmtBox").classList.toggle("hidden", v === "Free"); walkTotal();
+  }
+  function setType(v) {
+    wType = v; [...$("wType").children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    if (v !== "Walk-in") setPay("Free");   // comps and free tickets don't pay (payment can still be changed)
   }
   function walkTotal() {
     const n = Math.max(1, parseInt($("wParty").value, 10) || 1), p = parseFloat($("wPrice").value) || 0;
@@ -571,9 +577,10 @@
     if (!ev) { toast("warn", "Pick an event first", "Go back to Events and open the event, then add the guest."); return; }
     $("walkEv").textContent = ev + ". Add them to the list now and check them in when they arrive, or add and check in together.";
     $("wName").value = ""; $("wParty").value = 1; $("wPrice").value = prices[ev] != null ? prices[ev] : "";
-    setPay(prices[ev] ? "Cash" : "Free"); $("walkDlg").showModal(); $("wName").focus();
+    setType("Walk-in"); setPay(prices[ev] ? "Cash" : "Free"); $("walkDlg").showModal(); $("wName").focus();
   });
   [...$("wPay").children].forEach(b => b.onclick = () => setPay(b.dataset.v));
+  [...$("wType").children].forEach(b => b.onclick = () => setType(b.dataset.v));
   $("wMinus").onclick = () => { $("wParty").value = Math.max(1, (parseInt($("wParty").value, 10) || 1) - 1); walkTotal(); };
   $("wPlus").onclick = () => { $("wParty").value = Math.min(50, (parseInt($("wParty").value, 10) || 1) + 1); walkTotal(); };
   $("wParty").oninput = walkTotal; $("wPrice").oninput = walkTotal;
@@ -584,12 +591,12 @@
     if (paid) { prices[ev] = price; store.set("tdbPrices", prices); }
     const id = "W-" + Math.random().toString(36).slice(2, 10).toUpperCase();
     const here = !(e.submitter && e.submitter.value === "add");
-    const p = { api: "walkin", id, event: ev, name: $("wName").value.trim().slice(0, 80), party, pay: wPay, amount: Math.round(price * party * 100) / 100,
+    const p = { api: "walkin", id, event: ev, name: $("wName").value.trim().slice(0, 80), party, type: wType, pay: wPay, amount: Math.round(price * party * 100) / 100,
       at: new Date().toISOString(), label: nowLabel(), in: here ? "1" : "0" };
     $("walkDlg").close();
     guests.push(walkinGuest(p)); render();
-    const who = p.name || "Walk-in", info = (party > 1 ? "Party of " + party + " · " : "") + (paid ? wPay + " " + money(p.amount) : wPay);
-    if (here) { toast("ok", "✓ Walk-in added and checked in: " + who, info); signal("ok", "Walk-in checked in", who + (party > 1 ? " · party of " + party : "")); }
+    const who = p.name || wType, info = wType + " · " + (party > 1 ? "Party of " + party + " · " : "") + (paid ? wPay + " " + money(p.amount) : wPay);
+    if (here) { toast("ok", "✓ Added and checked in: " + who, info); signal("ok", wType + " checked in", who + (party > 1 ? " · party of " + party : "")); }
     else toast("ok", "Added to the list: " + who, info + " · check them in when they arrive");
     await send(p); render();
   });
@@ -622,8 +629,8 @@
     if (g.note) item("Remove note", () => saveNote(g, ""));
     const undos = [];
     if (g.source === "Walk-in" && g.inCount > 0) undos.push(() => item("Undo check-in", () => undo(g.id), true));
-    if (g.source === "Walk-in") undos.push(() => item("Remove walk-in", () => {
-      guests = guests.filter(x => x !== g); render(); toast("warn", "Walk-in removed", g.name);
+    if (g.source === "Walk-in") undos.push(() => item("Remove from list", () => {
+      guests = guests.filter(x => x !== g); render(); toast("warn", "Removed from the list", g.name);
       send({ api: "unwalkin", id: g.id }).then(render);
     }, true));
     else if (!g.codes.length && g.inCount > 0) undos.push(() => item("Undo check-in", () => undo(g.id), true));
@@ -819,12 +826,12 @@
     const card = el("div", "g" + (done ? " done" : "") + (cancelled ? " cancel" : ""));
     const top = el("div", "top");
     const pill = el("span", "pill " + (cancelled ? "x" : walk ? "walk" : done ? "ok" : g.inCount ? "part" : ""),
-      cancelled ? "Cancelled" : walk ? (done ? "✓ " : "") + "Walk-in" + (g.party > 1 ? " · " + g.party : "") : done ? "✓ All in" : g.inCount ? g.inCount + " of " + g.party + " in" : g.party === 1 ? "1 guest" : g.party + " guests");
+      cancelled ? "Cancelled" : walk ? (done ? "✓ " : "") + (g.type || "Walk-in") + (g.party > 1 ? " · " + g.party : "") : done ? "✓ All in" : g.inCount ? g.inCount + " of " + g.party + " in" : g.party === 1 ? "1 guest" : g.party + " guests");
     const more = el("div", "more"), mb = el("button", "", "⋯"); mb.type = "button"; mb.title = "More options"; mb.setAttribute("aria-label", "More options for " + g.name); mb.setAttribute("aria-haspopup", "menu");
     mb.onclick = (e) => { e.stopPropagation(); if (openMenu && openMenu.parentElement === more) closeMenu(); else menuFor(g, more); };
     more.append(mb);
     top.append(el("div", "name", g.name), pill, more);
-    const meta = walk ? g.source + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
+    const meta = walk ? (g.type || g.source) + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
     card.append(top, el("div", "meta", meta));
     if (g.bought) card.append(el("div", "meta bought", (walk ? "Added " : g.source === "RSVP" ? "Reserved " : "Bought ") + g.bought));
     if (g.note) card.append(el("div", "note", g.note));
@@ -887,7 +894,7 @@
   function exportRows() {
     const rows = [];
     for (const g of current().slice().sort((a, b) => a.event.localeCompare(b.event) || a.name.localeCompare(b.name))) {
-      const base = { event: g.event, source: g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
+      const base = { event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
       const pay = g.source === "Walk-in" ? g.pay : "", amt = g.source === "Walk-in" && (g.pay === "Cash" || g.pay === "Card") ? (g.amount || 0) : "";
       if (g.codes.length) g.codes.forEach(c => rows.push({ ...base, name: c.name || g.name, ticket: c.label || "", code: c.code, party: 1, inn: c.in ? "Yes" : "No", time: c.in || "", pay: "", amt: "" }));
       else rows.push({ ...base, name: g.name, ticket: "", code: "", party: g.party, inn: g.inCount >= g.party ? "Yes" : g.inCount ? g.inCount + " of " + g.party : "No", time: g.source === "Walk-in" ? g.at || "" : "", pay, amt });
