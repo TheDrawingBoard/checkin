@@ -43,6 +43,19 @@
   .stat .l { font-size: 12px; color: var(--muted); margin-top: 6px; letter-spacing: .06em; text-transform: uppercase; }
   .stat .d { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .stat.in .v { color: #6fd39b; }
+  .kinds { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+  .kinds.eb { grid-template-columns: repeat(3, 1fr); }
+  .kind { background: var(--panel); border: 1px solid var(--line); border-left-width: 4px; border-radius: 14px; padding: 10px 14px; display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .kind b { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .kind span { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  .kind small { margin-left: auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .kind.paid { border-left-color: #6fd39b; } .kind.paid b { color: #6fd39b; }
+  .kind.comp { border-left-color: #e9c25a; } .kind.comp b { color: #e9c25a; }
+  .kind.ebk { border-left-color: #8a8a8a; }
+  .pill.comp { border-color: #e9c25a; color: #e9c25a; }
+  .g .kindtag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .g .kindtag.paid { color: #6fd39b; } .g .kindtag.comp { color: #e9c25a; }
+  @media (max-width: 520px) { .kinds, .kinds.eb { grid-template-columns: 1fr; } }
   .bar { height: 8px; background: #222; border-radius: 99px; overflow: hidden; margin-top: 10px; }
   .bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width .3s; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -244,6 +257,11 @@
       <div class="stat"><div class="v" id="sLeft">0</div><div class="l">Still coming</div></div>
       <div class="stat"><div class="v" id="sAll">0</div><div class="l">Expected</div><div class="bar"><i id="sBar"></i></div></div>
       <div class="stat hidden" id="sSalesBox"><div class="v" id="sSales">$0</div><div class="l">Door sales</div><div class="d" id="sSalesD"></div></div>
+    </div>
+    <div class="kinds" id="kinds">
+      <div class="kind paid" title="Tickets bought online, plus walk-ins who paid cash or card"><b id="kPaid">0</b><span>Paid</span><small id="kPaidIn"></small></div>
+      <div class="kind comp" title="Comps, free tickets, free walk-ins and free RSVPs"><b id="kComp">0</b><span>Comp / Free</span><small id="kCompIn"></small></div>
+      <div class="kind ebk hidden" id="kEbBox" title="Reserved on Eventbrite"><b id="kEb">0</b><span>Eventbrite</span><small id="kEbIn"></small></div>
     </div>
 
     <form class="panel row" id="findForm" autocomplete="off">
@@ -658,13 +676,18 @@
     });
     return list;
   }
+  // Paid = bought online (Stripe) or paid at the door (cash/card). Comp = comps, free tickets, free walk-ins, RSVPs.
+  const kindOf = g => g.source === "Ticket" ? "paid" : g.source === "Walk-in" ? (g.pay === "Cash" || g.pay === "Card" ? "paid" : "comp") : g.source === "Eventbrite" ? "eb" : "comp";
   function totals(list) {
     const live = list.filter(g => !isCancelled(g));
+    const k = { paid: [0, 0], comp: [0, 0], eb: [0, 0] };
+    live.forEach(g => { const b = k[kindOf(g)]; b[0] += g.party; b[1] += Math.min(g.party, g.inCount); });
     const all = live.reduce((a, g) => a + g.party, 0), inn = live.reduce((a, g) => a + Math.min(g.party, g.inCount), 0);
     const walk = live.filter(g => g.source === "Walk-in");
     const sum = pay => walk.filter(g => g.pay === pay).reduce((a, g) => a + (g.amount || 0), 0);
     return { all, inn, left: Math.max(0, all - inn), walkPeople: walk.reduce((a, g) => a + Math.min(g.party, g.inCount), 0), walkParties: walk.length,
-      cash: sum("Cash"), card: sum("Card"), free: walk.filter(g => g.pay === "Free" || g.pay === "Comp").reduce((a, g) => a + g.party, 0) };
+      cash: sum("Cash"), card: sum("Card"), free: walk.filter(g => g.pay === "Free" || g.pay === "Comp").reduce((a, g) => a + g.party, 0),
+      paid: k.paid[0], paidIn: k.paid[1], comp: k.comp[0], compIn: k.comp[1], eb: k.eb[0], ebIn: k.eb[1] };
   }
   // "Winter Wonder Session · Saturday, December 19, 2026" -> title + date (+ a sortable time, if the date can be read)
   function evParts(ev) {
@@ -809,6 +832,10 @@
     $("sSalesBox").classList.toggle("hidden", !sales); $("stats").classList.toggle("sales", sales);
     $("sSales").textContent = money(t.cash + t.card);
     $("sSalesD").textContent = "Cash " + money(t.cash) + " · Card " + money(t.card) + (t.free ? " · " + t.free + " free" : "");
+    $("kPaid").textContent = t.paid; $("kPaidIn").textContent = t.paidIn + " checked in";
+    $("kComp").textContent = t.comp; $("kCompIn").textContent = t.compIn + " checked in";
+    $("kEb").textContent = t.eb; $("kEbIn").textContent = t.ebIn + " checked in";
+    $("kEbBox").classList.toggle("hidden", !t.eb); $("kinds").classList.toggle("eb", !!t.eb);
     renderBig(t);
 
     if (BIG_ONLY) return;
@@ -825,7 +852,7 @@
     const done = g.inCount >= g.party, cancelled = isCancelled(g), walk = g.source === "Walk-in";
     const card = el("div", "g" + (done ? " done" : "") + (cancelled ? " cancel" : ""));
     const top = el("div", "top");
-    const pill = el("span", "pill " + (cancelled ? "x" : walk ? "walk" : done ? "ok" : g.inCount ? "part" : ""),
+    const pill = el("span", "pill " + (cancelled ? "x" : walk ? (kindOf(g) === "comp" ? "comp" : "walk") : done ? "ok" : g.inCount ? "part" : ""),
       cancelled ? "Cancelled" : walk ? (done ? "✓ " : "") + (g.type || "Walk-in") + (g.party > 1 ? " · " + g.party : "") : done ? "✓ All in" : g.inCount ? g.inCount + " of " + g.party + " in" : g.party === 1 ? "1 guest" : g.party + " guests");
     const more = el("div", "more"), mb = el("button", "", "⋯"); mb.type = "button"; mb.title = "More options"; mb.setAttribute("aria-label", "More options for " + g.name); mb.setAttribute("aria-haspopup", "menu");
     mb.onclick = (e) => { e.stopPropagation(); if (openMenu && openMenu.parentElement === more) closeMenu(); else menuFor(g, more); };
@@ -833,6 +860,7 @@
     top.append(el("div", "name", g.name), pill, more);
     const meta = walk ? (g.type || g.source) + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
     card.append(top, el("div", "meta", meta));
+    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Paid" : "● " + (walk && g.type && g.type !== "Walk-in" ? g.type : "Free")));
     if (g.bought) card.append(el("div", "meta bought", (walk ? "Added " : g.source === "RSVP" ? "Reserved " : "Bought ") + g.bought));
     if (g.note) card.append(el("div", "note", g.note));
     if (cancelled) return card;
@@ -894,7 +922,7 @@
   function exportRows() {
     const rows = [];
     for (const g of current().slice().sort((a, b) => a.event.localeCompare(b.event) || a.name.localeCompare(b.name))) {
-      const base = { event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
+      const base = { kind: kindOf(g) === "paid" ? "Paid" : kindOf(g) === "comp" ? "Comp / Free" : "Eventbrite", event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
       const pay = g.source === "Walk-in" ? g.pay : "", amt = g.source === "Walk-in" && (g.pay === "Cash" || g.pay === "Card") ? (g.amount || 0) : "";
       if (g.codes.length) g.codes.forEach(c => rows.push({ ...base, name: c.name || g.name, ticket: c.label || "", code: c.code, party: 1, inn: c.in ? "Yes" : "No", time: c.in || "", pay: "", amt: "" }));
       else rows.push({ ...base, name: g.name, ticket: "", code: "", party: g.party, inn: g.inCount >= g.party ? "Yes" : g.inCount ? g.inCount + " of " + g.party : "No", time: g.source === "Walk-in" ? g.at || "" : "", pay, amt });
@@ -909,9 +937,9 @@
   $("dlCsv").onclick = () => {
     const cell = v => { let s = String(v == null ? "" : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const t = totals(current());
-    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
-    exportRows().forEach(r => lines.push([r.event, r.name, r.ticket, r.code, r.source, r.bought, r.party, r.inn, r.time, r.pay, r.amt === "" ? "" : r.amt.toFixed(2), r.note, r.status]));
-    lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople],
+    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Paid or comp", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
+    exportRows().forEach(r => lines.push([r.event, r.name, r.ticket, r.code, r.source, r.kind, r.bought, r.party, r.inn, r.time, r.pay, r.amt === "" ? "" : r.amt.toFixed(2), r.note, r.status]));
+    lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople], ["Paid tickets (people)", t.paid], ["Comp / free (people)", t.comp], ...(t.eb ? [["Eventbrite (people)", t.eb]] : []),
       ["Door sales, cash", t.cash.toFixed(2)], ["Door sales, card", t.card.toFixed(2)], ["Door sales, total", (t.cash + t.card).toFixed(2)], ["Downloaded", new Date().toLocaleString("en-US")]);
     const blob = new Blob(["﻿" + lines.map(l => l.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName("csv");
@@ -931,7 +959,7 @@
       table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top} th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#666}
       tr{page-break-inside:avoid}</style></head><body>
       <h1>The Drawing Board · Check-in list</h1><p class="sub">${esc($("eventSel").value || "All events")} · printed ${esc(new Date().toLocaleString("en-US"))}</p>
-      <div class="tot"><div><b>${t.inn}</b>Checked in</div><div><b>${t.all}</b>Expected</div><div><b>${t.left}</b>No-shows</div><div><b>${t.walkPeople}</b>Walk-ins</div><div><b>${money(t.cash + t.card)}</b>Door sales (cash ${money(t.cash)} · card ${money(t.card)})</div></div>
+      <div class="tot"><div><b>${t.inn}</b>Checked in</div><div><b>${t.all}</b>Expected</div><div><b>${t.left}</b>No-shows</div><div><b>${t.walkPeople}</b>Walk-ins</div><div><b>${t.paid}</b>Paid</div><div><b>${t.comp}</b>Comp / free</div><div><b>${money(t.cash + t.card)}</b>Door sales (cash ${money(t.cash)} · card ${money(t.card)})</div></div>
       ${table("Checked in", rows.filter(r => r.inn === "Yes" && !r.status))}${table("Partly checked in", rows.filter(r => r.inn !== "Yes" && r.inn !== "No" && !r.status))}${table("Not checked in", rows.filter(r => r.inn === "No" && !r.status))}${table("Cancelled", rows.filter(r => r.status))}
       </body></html>`;
     const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
