@@ -259,7 +259,7 @@
       <div class="stat hidden" id="sSalesBox"><div class="v" id="sSales">$0</div><div class="l">Door sales</div><div class="d" id="sSalesD"></div></div>
     </div>
     <div class="kinds" id="kinds">
-      <div class="kind paid" title="Tickets bought online, plus walk-ins who paid cash or card"><b id="kPaid">0</b><span>Paid</span><small id="kPaidIn"></small></div>
+      <div class="kind paid" title="Tickets sold: bought online, plus walk-ins who paid cash or card"><b id="kPaid">0</b><span>Sold</span><small id="kPaidIn"></small></div>
       <div class="kind comp" title="Comps, free tickets, free walk-ins and free RSVPs"><b id="kComp">0</b><span>Comp / Free</span><small id="kCompIn"></small></div>
       <div class="kind ebk hidden" id="kEbBox" title="Reserved on Eventbrite"><b id="kEb">0</b><span>Eventbrite</span><small id="kEbIn"></small></div>
     </div>
@@ -860,7 +860,7 @@
     top.append(el("div", "name", g.name), pill, more);
     const meta = walk ? (g.type || g.source) + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
     card.append(top, el("div", "meta", meta));
-    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Paid" : "● " + (walk && g.type && g.type !== "Walk-in" ? g.type : "Free")));
+    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Sold" : "● " + (walk && g.type && g.type !== "Walk-in" ? g.type : "Free")));
     if (g.bought) card.append(el("div", "meta bought", (walk ? "Added " : g.source === "RSVP" ? "Reserved " : "Bought ") + g.bought));
     if (g.note) card.append(el("div", "note", g.note));
     if (cancelled) return card;
@@ -922,7 +922,7 @@
   function exportRows() {
     const rows = [];
     for (const g of current().slice().sort((a, b) => a.event.localeCompare(b.event) || a.name.localeCompare(b.name))) {
-      const base = { kind: kindOf(g) === "paid" ? "Paid" : kindOf(g) === "comp" ? "Comp / Free" : "Eventbrite", event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
+      const base = { kind: kindOf(g) === "paid" ? "Sold" : kindOf(g) === "comp" ? "Comp / Free" : "Eventbrite", event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
       const pay = g.source === "Walk-in" ? g.pay : "", amt = g.source === "Walk-in" && (g.pay === "Cash" || g.pay === "Card") ? (g.amount || 0) : "";
       if (g.codes.length) g.codes.forEach(c => rows.push({ ...base, name: c.name || g.name, ticket: c.label || "", code: c.code, party: 1, inn: c.in ? "Yes" : "No", time: c.in || "", pay: "", amt: "" }));
       else rows.push({ ...base, name: g.name, ticket: "", code: "", party: g.party, inn: g.inCount >= g.party ? "Yes" : g.inCount ? g.inCount + " of " + g.party : "No", time: g.source === "Walk-in" ? g.at || "" : "", pay, amt });
@@ -937,9 +937,9 @@
   $("dlCsv").onclick = () => {
     const cell = v => { let s = String(v == null ? "" : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const t = totals(current());
-    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Paid or comp", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
+    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Sold or comp", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
     exportRows().forEach(r => lines.push([r.event, r.name, r.ticket, r.code, r.source, r.kind, r.bought, r.party, r.inn, r.time, r.pay, r.amt === "" ? "" : r.amt.toFixed(2), r.note, r.status]));
-    lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople], ["Paid tickets (people)", t.paid], ["Comp / free (people)", t.comp], ...(t.eb ? [["Eventbrite (people)", t.eb]] : []),
+    lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople], ["Sold tickets (people)", t.paid], ["Comp / free (people)", t.comp], ...(t.eb ? [["Eventbrite (people)", t.eb]] : []),
       ["Door sales, cash", t.cash.toFixed(2)], ["Door sales, card", t.card.toFixed(2)], ["Door sales, total", (t.cash + t.card).toFixed(2)], ["Downloaded", new Date().toLocaleString("en-US")]);
     const blob = new Blob(["﻿" + lines.map(l => l.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName("csv");
@@ -959,7 +959,7 @@
       table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top} th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#666}
       tr{page-break-inside:avoid}</style></head><body>
       <h1>The Drawing Board · Check-in list</h1><p class="sub">${esc($("eventSel").value || "All events")} · printed ${esc(new Date().toLocaleString("en-US"))}</p>
-      <div class="tot"><div><b>${t.inn}</b>Checked in</div><div><b>${t.all}</b>Expected</div><div><b>${t.left}</b>No-shows</div><div><b>${t.walkPeople}</b>Walk-ins</div><div><b>${t.paid}</b>Paid</div><div><b>${t.comp}</b>Comp / free</div><div><b>${money(t.cash + t.card)}</b>Door sales (cash ${money(t.cash)} · card ${money(t.card)})</div></div>
+      <div class="tot"><div><b>${t.inn}</b>Checked in</div><div><b>${t.all}</b>Expected</div><div><b>${t.left}</b>No-shows</div><div><b>${t.walkPeople}</b>Walk-ins</div><div><b>${t.paid}</b>Sold</div><div><b>${t.comp}</b>Comp / free</div><div><b>${money(t.cash + t.card)}</b>Door sales (cash ${money(t.cash)} · card ${money(t.card)})</div></div>
       ${table("Checked in", rows.filter(r => r.inn === "Yes" && !r.status))}${table("Partly checked in", rows.filter(r => r.inn !== "Yes" && r.inn !== "No" && !r.status))}${table("Not checked in", rows.filter(r => r.inn === "No" && !r.status))}${table("Cancelled", rows.filter(r => r.status))}
       </body></html>`;
     const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
