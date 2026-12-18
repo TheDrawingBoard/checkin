@@ -52,6 +52,13 @@
   .kind.paid { border-left-color: #6fd39b; } .kind.paid b { color: #6fd39b; }
   .kind.comp { border-left-color: #e9c25a; } .kind.comp b { color: #e9c25a; }
   .kind.ebk { border-left-color: #8a8a8a; }
+  .kind { cursor: pointer; user-select: none; transition: background .15s, border-color .15s; }
+  .kind:hover { background: #1c1c1c; }
+  .kind[aria-pressed="true"] { background: #232323; border-color: currentColor; }
+  .kind.paid[aria-pressed="true"] { border-color: #6fd39b; } .kind.comp[aria-pressed="true"] { border-color: #e9c25a; } .kind.ebk[aria-pressed="true"] { border-color: #8a8a8a; }
+  .kinds.filtering .kind[aria-pressed="false"] { opacity: .55; }
+  .kfilter { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); padding: 2px 4px 8px; }
+  .kfilter button { background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 99px; padding: 4px 12px; font-size: 12px; }
   .pill.comp { border-color: #e9c25a; color: #e9c25a; }
   .g .kindtag { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
   .g .kindtag.paid { color: #6fd39b; } .g .kindtag.comp { color: #e9c25a; }
@@ -259,9 +266,9 @@
       <div class="stat hidden" id="sSalesBox"><div class="v" id="sSales">$0</div><div class="l">Door sales</div><div class="d" id="sSalesD"></div></div>
     </div>
     <div class="kinds" id="kinds">
-      <div class="kind paid" title="Tickets sold: bought online, plus walk-ins who paid cash or card"><b id="kPaid">0</b><span>Sold</span><small id="kPaidIn"></small></div>
-      <div class="kind comp" title="Comps, free tickets, free walk-ins and free RSVPs"><b id="kComp">0</b><span>Comp / Free</span><small id="kCompIn"></small></div>
-      <div class="kind ebk hidden" id="kEbBox" title="Reserved on Eventbrite"><b id="kEb">0</b><span>Eventbrite</span><small id="kEbIn"></small></div>
+      <div class="kind paid" role="button" tabindex="0" data-k="paid" aria-pressed="false" title="Tap to show only these guests. Tickets sold: bought online, plus walk-ins who paid cash or card"><b id="kPaid">0</b><span>Sold / Paid</span><small id="kPaidIn"></small></div>
+      <div class="kind comp" role="button" tabindex="0" data-k="comp" aria-pressed="false" title="Tap to show only these guests. Comps, free tickets, free walk-ins and free RSVPs"><b id="kComp">0</b><span>Comp / Free</span><small id="kCompIn"></small></div>
+      <div class="kind ebk hidden" id="kEbBox" role="button" tabindex="0" data-k="eb" aria-pressed="false" title="Tap to show only these guests. Reserved on Eventbrite"><b id="kEb">0</b><span>Eventbrite</span><small id="kEbIn"></small></div>
     </div>
 
     <form class="panel row" id="findForm" autocomplete="off">
@@ -273,6 +280,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <div class="kfilter hidden" id="kFilter"><span id="kFilterTxt"></span><button type="button" id="kFilterClear">Show everyone</button></div>
     <div class="list" id="list"></div>
 
     <div class="tools" style="margin-top:8px">
@@ -385,7 +393,7 @@
   let lastSync = store.get("tdbSync", "");
   let queue = store.get("tdbQueue", []);            // changes waiting for Wi-Fi
   let archived = store.get("tdbArchived", []);      // events hidden from the home screen (shared by every device)
-  let view = "home", showArch = false;
+  let view = "home", showArch = false, kindFilter = "";
   let opts = Object.assign({ sound: true, flash: true, banner: true }, store.get("tdbSignals", {}));
   let online = false, armed = "";
   let saving = 0, recent = [], flushTimer = null, refreshing = false;   // changes being sent right now / just sent
@@ -790,7 +798,7 @@
     await send(p); render();
   }
   function openEvent(ev) {
-    store.set("tdbEvent", ev); view = "event"; $("find").value = ""; $("toast").className = "toast";
+    store.set("tdbEvent", ev); view = "event"; $("find").value = ""; kindFilter = ""; $("toast").className = "toast";
     $("home").classList.add("hidden"); $("app").classList.remove("hidden");
     render(); window.scrollTo(0, 0);
   }
@@ -841,13 +849,25 @@
     if (BIG_ONLY) return;
     // guest list
     const q = $("find").value.trim().toLowerCase();
-    const shown = list.filter(g => !q || g.name.toLowerCase().includes(q) || (g.note || "").toLowerCase().includes(q) || g.codes.some(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)))
+    const KN = { paid: "Sold / Paid", comp: "Comp / Free", eb: "Eventbrite" };
+    if (kindFilter === "eb" && !t.eb) kindFilter = "";
+    document.querySelectorAll("#kinds .kind").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.k === kindFilter)));
+    $("kinds").classList.toggle("filtering", !!kindFilter);
+    $("kFilter").classList.toggle("hidden", !kindFilter);
+    if (kindFilter) $("kFilterTxt").textContent = "Showing only " + KN[kindFilter] + " guests";
+    const shown = list.filter(g => !kindFilter || kindOf(g) === kindFilter).filter(g => !q || g.name.toLowerCase().includes(q) || (g.note || "").toLowerCase().includes(q) || g.codes.some(c => c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)))
       .sort((a, b) => (a.inCount >= a.party) - (b.inCount >= b.party) || a.name.localeCompare(b.name));
     if (openMenu) return;          // don't redraw under an open ⋯ menu
     const box = $("list"); box.replaceChildren();
-    if (!shown.length) { box.append(el("div", "empty", guests.length ? "No guests match." : "No reservations yet.")); return; }
+    if (!shown.length) { box.append(el("div", "empty", kindFilter ? "No " + KN[kindFilter] + " guests for this event yet." : guests.length ? "No guests match." : "No reservations yet.")); return; }
     for (const g of shown) box.append(guestCard(g));
   }
+  document.querySelectorAll("#kinds .kind").forEach(b => {
+    const go = () => { kindFilter = kindFilter === b.dataset.k ? "" : b.dataset.k; render(); };
+    b.addEventListener("click", go);
+    b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+  });
+  $("kFilterClear").onclick = () => { kindFilter = ""; render(); };
   function guestCard(g) {
     const done = g.inCount >= g.party, cancelled = isCancelled(g), walk = g.source === "Walk-in";
     const card = el("div", "g" + (done ? " done" : "") + (cancelled ? " cancel" : ""));
@@ -860,7 +880,7 @@
     top.append(el("div", "name", g.name), pill, more);
     const meta = walk ? (g.type || g.source) + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
     card.append(top, el("div", "meta", meta));
-    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Sold" : "● " + (walk && g.type && g.type !== "Walk-in" ? g.type : "Free")));
+    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Sold / Paid" : "● " + (walk && g.type && g.type !== "Walk-in" ? g.type : "Free")));
     if (g.bought) card.append(el("div", "meta bought", (walk ? "Added " : g.source === "RSVP" ? "Reserved " : "Bought ") + g.bought));
     if (g.note) card.append(el("div", "note", g.note));
     if (cancelled) return card;
@@ -922,7 +942,7 @@
   function exportRows() {
     const rows = [];
     for (const g of current().slice().sort((a, b) => a.event.localeCompare(b.event) || a.name.localeCompare(b.name))) {
-      const base = { kind: kindOf(g) === "paid" ? "Sold" : kindOf(g) === "comp" ? "Comp / Free" : "Eventbrite", event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
+      const base = { kind: kindOf(g) === "paid" ? "Sold / Paid" : kindOf(g) === "comp" ? "Comp / Free" : "Eventbrite", event: g.event, source: g.source === "Walk-in" ? g.type || "Walk-in" : g.source, bought: g.bought || "", note: g.note || "", status: isCancelled(g) ? "Cancelled" : "" };
       const pay = g.source === "Walk-in" ? g.pay : "", amt = g.source === "Walk-in" && (g.pay === "Cash" || g.pay === "Card") ? (g.amount || 0) : "";
       if (g.codes.length) g.codes.forEach(c => rows.push({ ...base, name: c.name || g.name, ticket: c.label || "", code: c.code, party: 1, inn: c.in ? "Yes" : "No", time: c.in || "", pay: "", amt: "" }));
       else rows.push({ ...base, name: g.name, ticket: "", code: "", party: g.party, inn: g.inCount >= g.party ? "Yes" : g.inCount ? g.inCount + " of " + g.party : "No", time: g.source === "Walk-in" ? g.at || "" : "", pay, amt });
@@ -937,9 +957,9 @@
   $("dlCsv").onclick = () => {
     const cell = v => { let s = String(v == null ? "" : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
     const t = totals(current());
-    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Sold or comp", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
+    const lines = [["Event", "Name", "Ticket", "Code", "Source", "Sold / Paid or Comp / Free", "Bought / added", "Party", "Checked in", "Time", "Payment", "Amount", "Note", "Status"]];
     exportRows().forEach(r => lines.push([r.event, r.name, r.ticket, r.code, r.source, r.kind, r.bought, r.party, r.inn, r.time, r.pay, r.amt === "" ? "" : r.amt.toFixed(2), r.note, r.status]));
-    lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople], ["Sold tickets (people)", t.paid], ["Comp / free (people)", t.comp], ...(t.eb ? [["Eventbrite (people)", t.eb]] : []),
+    lines.push([], ["Summary"], ["Expected", t.all], ["Checked in", t.inn], ["No-shows / still coming", t.left], ["Walk-ins (people)", t.walkPeople], ["Sold / paid (people)", t.paid], ["Comp / free (people)", t.comp], ...(t.eb ? [["Eventbrite (people)", t.eb]] : []),
       ["Door sales, cash", t.cash.toFixed(2)], ["Door sales, card", t.card.toFixed(2)], ["Door sales, total", (t.cash + t.card).toFixed(2)], ["Downloaded", new Date().toLocaleString("en-US")]);
     const blob = new Blob(["﻿" + lines.map(l => l.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fileName("csv");
@@ -959,7 +979,7 @@
       table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e3e3e3;vertical-align:top} th{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#666}
       tr{page-break-inside:avoid}</style></head><body>
       <h1>The Drawing Board · Check-in list</h1><p class="sub">${esc($("eventSel").value || "All events")} · printed ${esc(new Date().toLocaleString("en-US"))}</p>
-      <div class="tot"><div><b>${t.inn}</b>Checked in</div><div><b>${t.all}</b>Expected</div><div><b>${t.left}</b>No-shows</div><div><b>${t.walkPeople}</b>Walk-ins</div><div><b>${t.paid}</b>Sold</div><div><b>${t.comp}</b>Comp / free</div><div><b>${money(t.cash + t.card)}</b>Door sales (cash ${money(t.cash)} · card ${money(t.card)})</div></div>
+      <div class="tot"><div><b>${t.inn}</b>Checked in</div><div><b>${t.all}</b>Expected</div><div><b>${t.left}</b>No-shows</div><div><b>${t.walkPeople}</b>Walk-ins</div><div><b>${t.paid}</b>Sold / paid</div><div><b>${t.comp}</b>Comp / free</div><div><b>${money(t.cash + t.card)}</b>Door sales (cash ${money(t.cash)} · card ${money(t.card)})</div></div>
       ${table("Checked in", rows.filter(r => r.inn === "Yes" && !r.status))}${table("Partly checked in", rows.filter(r => r.inn !== "Yes" && r.inn !== "No" && !r.status))}${table("Not checked in", rows.filter(r => r.inn === "No" && !r.status))}${table("Cancelled", rows.filter(r => r.status))}
       </body></html>`;
     const f = document.createElement("iframe"); f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
