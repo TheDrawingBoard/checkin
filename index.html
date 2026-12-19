@@ -333,19 +333,19 @@
 <!-- Walk-in -->
 <dialog id="walkDlg">
   <form method="dialog" id="walkForm">
-    <div><h2>Add a guest</h2><p id="walkEv"></p></div>
+    <div><h2 id="walkTitle">Add a guest</h2><p id="walkEv"></p></div>
     <div><label class="k" for="wName">Name (optional)</label><input id="wName" maxlength="80" autocomplete="off" placeholder="Guest"></div>
     <div><label class="k" for="wParty">How many people</label>
       <div class="step"><button type="button" class="ghost" id="wMinus" aria-label="One fewer">−</button><input id="wParty" type="number" min="1" max="50" value="1" inputmode="numeric"><button type="button" class="ghost" id="wPlus" aria-label="One more">+</button></div></div>
     <div><label class="k">Ticket type</label>
       <div class="seg" id="wType"><button type="button" data-v="Walk-in">Walk-in</button><button type="button" data-v="Comp">Comp</button><button type="button" data-v="Free">Free</button></div></div>
-    <div><label class="k">Payment</label>
+    <div id="wPayRow"><label class="k">Payment</label>
       <div class="seg" id="wPay"><button type="button" data-v="Cash">Cash</button><button type="button" data-v="Card">Card</button><button type="button" data-v="Free">Free</button></div></div>
     <div id="wAmtBox"><label class="k" for="wPrice">Price per person</label>
       <div class="money"><span>$</span><input id="wPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
       <p class="hint" id="wTotal" style="margin:6px 0 0"></p></div>
     <div><label class="k" for="wNote">Note (optional)</label><textarea id="wNote" rows="2" style="min-height:60px" maxlength="300" placeholder="e.g. Guest of the performer, pays at the door, needs a seat up front"></textarea></div>
-    <div class="acts"><button type="button" class="ghost" data-close>Cancel</button><button type="submit" class="ghost" value="add" id="wAddOnly" title="Put them on the list now and check them in when they arrive">Add to list</button><button type="submit" value="in">Add &amp; check in</button></div>
+    <div class="acts"><button type="button" class="ghost" data-close>Cancel</button><button type="submit" class="ghost" value="add" id="wAddOnly" title="Put them on the list now and check them in when they arrive">Add to list</button><button type="submit" value="in" id="wAddIn">Add &amp; check in</button><button type="submit" value="save" id="wSave" class="hidden">Save changes</button></div>
   </form>
 </dialog>
 
@@ -507,6 +507,13 @@
     else if (p.api === "walkin") { if (!guests.some(g => g.id === p.id)) guests.push(walkinGuest(p)); }
     else if (p.api === "unwalkin") guests = guests.filter(g => g.id !== p.id);
     else if (p.api === "note") { const g = guests.find(x => x.id === p.id); if (g) g.note = p.note; }
+    else if (p.api === "edit") {
+      const g = guests.find(x => x.id === p.id); if (!g) return;
+      if (g.source === "Walk-in") {
+        const party = Number(p.party) || 1, here = g.inCount > 0;
+        Object.assign(g, { name: p.name || p.type || g.name, party, type: p.type || "Walk-in", pay: p.pay, amount: Number(p.amount) || 0, inCount: here ? party : 0 });
+      } else g.type = p.type === "Comp" || p.type === "Free" ? p.type : "";
+    }
     else if (p.api === "archive") { archived = archived.filter(x => x !== p.event); if (p.on === "1") archived.push(p.event); store.set("tdbArchived", archived); }
   }
   function walkinGuest(p) {
@@ -599,9 +606,46 @@
     const n = Math.max(1, parseInt($("wParty").value, 10) || 1), p = parseFloat($("wPrice").value) || 0;
     $("wTotal").textContent = p ? "Total: " + money(n * p) + (n > 1 ? " for " + n + " people" : "") : "Leave at 0 if they didn't pay.";
   }
+  let editing = null;
+  const SRC_LABEL = { Ticket: "Sold online", RSVP: "RSVP", Eventbrite: "Eventbrite" };
+  function walkMode(g) {
+    editing = g || null;
+    const walk = !g || g.source === "Walk-in";
+    $("walkTitle").textContent = g ? "Edit ticket" : "Add a guest";
+    $("wSave").classList.toggle("hidden", !g); $("wAddOnly").classList.toggle("hidden", !!g); $("wAddIn").classList.toggle("hidden", !!g);
+    $("wPayRow").classList.toggle("hidden", !walk);
+    [$("wName"), $("wParty"), $("wMinus"), $("wPlus")].forEach(x => x.disabled = !walk);
+    $("wType").children[0].textContent = walk ? "Walk-in" : SRC_LABEL[g.source] || g.source;
+  }
+  function openEdit(g) {
+    walkMode(g);
+    const walk = g.source === "Walk-in";
+    $("walkEv").textContent = g.event + (walk ? ". Change anything below, then save." : ". Name and party come from the original ticket; you can change the ticket type and note.");
+    $("wName").value = g.name; $("wNote").value = g.note || ""; $("wParty").value = g.party;
+    $("wPrice").value = walk && g.amount ? Math.round(g.amount / (g.party || 1) * 100) / 100 : "";
+    setType(walk ? g.type || "Walk-in" : g.type === "Comp" || g.type === "Free" ? g.type : "Walk-in");
+    if (walk) setPay(g.pay === "Cash" || g.pay === "Card" ? g.pay : "Free"); else $("wAmtBox").classList.add("hidden");
+    $("walkDlg").showModal();
+  }
+  async function saveEdit() {
+    const g = editing, walk = g.source === "Walk-in";
+    const party = Math.min(50, Math.max(1, parseInt($("wParty").value, 10) || 1));
+    const paid = walk && (wPay === "Cash" || wPay === "Card"), price = paid ? Math.max(0, parseFloat($("wPrice").value) || 0) : 0;
+    const p = { api: "edit", id: g.id, event: g.event, type: wType };
+    if (walk) Object.assign(p, { name: $("wName").value.trim().slice(0, 80), party, pay: wPay, amount: Math.round(price * party * 100) / 100 });
+    else p.name = g.name;
+    const note = $("wNote").value.trim().slice(0, 300), noteChanged = note !== (g.note || "");
+    $("walkDlg").close(); editing = null;
+    applyLocal(p); if (noteChanged) g.note = note; render();
+    toast("ok", "Ticket updated: " + g.name, (walk || wType !== "Walk-in" ? wType : SRC_LABEL[g.source]) + (walk ? " · " + (paid ? wPay + " " + money(p.amount) : wPay) : ""));
+    await send(p);
+    if (noteChanged) await send({ api: "note", id: g.id, event: g.event, name: g.name, note });
+    render();
+  }
   $("walkBtn").addEventListener("click", () => {
     const ev = $("eventSel").value;
     if (!ev) { toast("warn", "Pick an event first", "Go back to Events and open the event, then add the guest."); return; }
+    walkMode(null);
     $("walkEv").textContent = ev + ". Add them to the list now and check them in when they arrive, or add and check in together.";
     $("wName").value = ""; $("wNote").value = ""; $("wParty").value = 1; $("wPrice").value = prices[ev] != null ? prices[ev] : "";
     setType("Walk-in"); setPay(prices[ev] ? "Cash" : "Free"); $("walkDlg").showModal(); $("wName").focus();
@@ -613,6 +657,7 @@
   $("wParty").oninput = walkTotal; $("wPrice").oninput = walkTotal;
   $("walkForm").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (editing) { saveEdit(); return; }
     const ev = $("eventSel").value, party = Math.min(50, Math.max(1, parseInt($("wParty").value, 10) || 1));
     const paid = wPay === "Cash" || wPay === "Card", price = paid ? Math.max(0, parseFloat($("wPrice").value) || 0) : 0;
     if (paid) { prices[ev] = price; store.set("tdbPrices", prices); }
@@ -656,6 +701,7 @@
     closeMenu();
     const m = el("div", "menu"); m.setAttribute("role", "menu");
     const item = (label, fn, danger) => { const b = el("button", danger ? "danger" : "", label); b.type = "button"; b.setAttribute("role", "menuitem"); b.onclick = () => { closeMenu(); fn(); }; m.append(b); return b; };
+    item("Edit ticket", () => openEdit(g));
     item(g.note ? "Edit note" : "Add note", () => openNote(g));
     if (g.note) item("Remove note", () => saveNote(g, ""));
     const undos = [];
@@ -690,7 +736,7 @@
     return list;
   }
   // Paid = bought online (Stripe) or paid at the door (cash/card). Comp = comps, free tickets, free walk-ins, RSVPs.
-  const kindOf = g => g.source === "Ticket" ? "paid" : g.source === "Walk-in" ? (g.pay === "Cash" || g.pay === "Card" ? "paid" : "comp") : g.source === "Eventbrite" ? "eb" : "comp";
+  const kindOf = g => g.type === "Comp" || g.type === "Free" ? "comp" : g.source === "Ticket" ? "paid" : g.source === "Walk-in" ? (g.pay === "Cash" || g.pay === "Card" ? "paid" : "comp") : g.source === "Eventbrite" ? "eb" : "comp";
   function totals(list) {
     const live = list.filter(g => !isCancelled(g));
     const k = { paid: [0, 0], comp: [0, 0], eb: [0, 0] };
@@ -883,9 +929,9 @@
     mb.onclick = (e) => { e.stopPropagation(); if (openMenu && openMenu.parentElement === more) closeMenu(); else menuFor(g, more); };
     more.append(mb);
     top.append(el("div", "name", g.name), pill, more);
-    const meta = walk ? (g.type || g.source) + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + " · " + g.event;
+    const meta = walk ? (g.type || g.source) + " · " + (g.pay === "Cash" || g.pay === "Card" ? g.pay + " " + money(g.amount || 0) : g.pay) + (g.at ? " · " + g.at : "") + " · " + g.event : g.source + (g.type ? " · " + g.type : "") + " · " + g.event;
     card.append(top, el("div", "meta", meta));
-    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Sold / Paid" : "● " + (walk && g.type && g.type !== "Walk-in" ? g.type : "Free")));
+    if (kindOf(g) !== "eb") card.append(el("div", "kindtag " + kindOf(g), kindOf(g) === "paid" ? "● Sold / Paid" : "● " + (g.type === "Comp" || g.type === "Free" ? g.type : g.source === "RSVP" ? "Free RSVP" : "Free")));
     if (g.bought) card.append(el("div", "meta bought", (walk ? "Added " : g.source === "RSVP" ? "Reserved " : "Bought ") + g.bought));
     if (g.note) card.append(el("div", "note", g.note));
     if (cancelled) return card;
