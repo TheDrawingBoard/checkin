@@ -344,6 +344,7 @@
     <div id="wAmtBox"><label class="k" for="wPrice">Price per person</label>
       <div class="money"><span>$</span><input id="wPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
       <p class="hint" id="wTotal" style="margin:6px 0 0"></p></div>
+    <div><label class="k" for="wNote">Note (optional)</label><textarea id="wNote" rows="2" style="min-height:60px" maxlength="300" placeholder="e.g. Guest of the performer, pays at the door, needs a seat up front"></textarea></div>
     <div class="acts"><button type="button" class="ghost" data-close>Cancel</button><button type="submit" class="ghost" value="add" id="wAddOnly" title="Put them on the list now and check them in when they arrive">Add to list</button><button type="submit" value="in">Add &amp; check in</button></div>
   </form>
 </dialog>
@@ -602,7 +603,7 @@
     const ev = $("eventSel").value;
     if (!ev) { toast("warn", "Pick an event first", "Go back to Events and open the event, then add the guest."); return; }
     $("walkEv").textContent = ev + ". Add them to the list now and check them in when they arrive, or add and check in together.";
-    $("wName").value = ""; $("wParty").value = 1; $("wPrice").value = prices[ev] != null ? prices[ev] : "";
+    $("wName").value = ""; $("wNote").value = ""; $("wParty").value = 1; $("wPrice").value = prices[ev] != null ? prices[ev] : "";
     setType("Walk-in"); setPay(prices[ev] ? "Cash" : "Free"); $("walkDlg").showModal(); $("wName").focus();
   });
   [...$("wPay").children].forEach(b => b.onclick = () => setPay(b.dataset.v));
@@ -620,11 +621,15 @@
     const p = { api: "walkin", id, event: ev, name: $("wName").value.trim().slice(0, 80), party, type: wType, pay: wPay, amount: Math.round(price * party * 100) / 100,
       at: new Date().toISOString(), label: nowLabel(), in: here ? "1" : "0" };
     $("walkDlg").close();
-    guests.push(walkinGuest(p)); render();
+    const note = $("wNote").value.trim().slice(0, 300), ng = walkinGuest(p);
+    if (note) ng.note = note;
+    guests.push(ng); render();
     const who = p.name || wType, info = wType + " · " + (party > 1 ? "Party of " + party + " · " : "") + (paid ? wPay + " " + money(p.amount) : wPay);
     if (here) { toast("ok", "✓ Added and checked in: " + who, info); signal("ok", wType + " checked in", who + (party > 1 ? " · party of " + party : "")); }
     else toast("ok", "Added to the list: " + who, info + " · check them in when they arrive");
-    await send(p); render();
+    await send(p);
+    if (note) await send({ api: "note", id, event: ev, name: ng.name, note });
+    render();
   });
 
   /* ---------- notes ---------- */
