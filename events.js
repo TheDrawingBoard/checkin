@@ -90,6 +90,40 @@ window.EVENTS = [
   },
 
   {
+    id: "harrison-new-frequency",
+    title: "Feature: Harrison - New Frequency",
+    photo: "images/photos/show-0703.webp",
+    doors: "19:00",
+    badgeLow: true,                            // date tag sits in the bottom corner so it doesn't cover the name on the flyer
+    tags: [],
+    series: "live-music",
+    featured: true,
+    start: "2027-01-15T19:00",
+    end:   "2027-01-15T21:00",                 // end time is a guess (not shown on the cards), change if needed
+    venue: "Chimera Cafe",
+    address: "212 N Main St, Tulsa, OK 74103",
+    image: "images/harrison-new-frequency-flyer-16x9.webp",
+    accent: "#720010",
+    summary: "A night of live music featuring Harrison at Chimera Cafe.",
+    description: [
+      "Join us Friday, January 15 at Chimera Cafe for Feature: Harrison - New Frequency, a night of live music with The Drawing Board. Doors open at 7 PM."
+    ],
+    lineup: ["Harrison"],
+    details: [
+      "Doors open at 7 PM",
+      "$15 per person, up to 10 tickets per order",
+      "Each ticket gets its own QR code by email",
+      "Chimera Cafe, 212 N Main St in downtown Tulsa",
+    ],
+    refundPolicy: "",
+    // Live Stripe Payment Link (plink_1Urm1IAqmvWRxKiClQWpty28). Buyers can pick 1–10 tickets at checkout (set in Stripe).
+    tickets: [
+      { name: "General Admission", price: 15, link: "https://buy.stripe.com/3cI28qa6Z2Og2xgees08g01", soldOut: false, note: "Per person · up to 10 tickets per order" },
+    ],
+    gallery: [],
+  },
+
+  {
     id: "winter-wonder-session",
     title: "Winter Wonder Session",
     photo: "images/photos/show-0703.webp",

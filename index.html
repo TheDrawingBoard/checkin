@@ -122,6 +122,7 @@
   .ecard:hover .media img { transform: scale(1.03); }
   .ecard .media .ph { position: absolute; inset: 0; display: flex; align-items: flex-end; padding: 18px; font-size: 26px; font-weight: 900; text-transform: uppercase; line-height: 1; color: rgba(255,255,255,.9); }
   .ecard .date-badge { position: absolute; top: 14px; right: 14px; background: #fff; color: #0b0b0b; text-transform: uppercase; letter-spacing: .14em; font-size: 13px; font-weight: 700; padding: 9px 12px; line-height: 1; }
+  .ecard .date-badge.low { top: auto; right: 0; bottom: 0; }
   .ecard .body { padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
   .ecard h3 { margin: 0; font-size: 21px; font-weight: 800; text-transform: uppercase; line-height: 1.15; overflow-wrap: anywhere; transition: color .2s; }
   .ecard:hover h3 { color: var(--red-text); }
@@ -796,7 +797,7 @@
       media.append(img);
     } else media.append(el("div", "ph", ep.title));
     const badge = !isNaN(when) ? new Date(when).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "";
-    if (badge) media.append(el("span", "date-badge", badge));
+    if (badge) media.append(el("span", "date-badge" + (se && se.badgeLow ? " low" : ""), badge));
     // text
     const body = el("div", "body");
     body.append(el("h3", "", se ? se.title : ep.title));
@@ -807,7 +808,7 @@
     if (se && se.start) {
       const st = se.start.slice(11, 16), lead = se.series === "live-music" ? "Music begins @ " : "Starts @ ";
       if (se.doors) lines.push(["t-doors", "Doors open @ " + hm(se.doors)]);
-      lines.push(["", lead + hm(st)]);
+      if (se.doors !== st) lines.push(["", lead + hm(st)]);   // same time as doors: no separate music time given
     }
     if (lines.length) { const tm = el("div", "time"), sp = el("span"); lines.forEach(([c, x]) => sp.append(el("span", c, x))); tm.append(svg("clock"), sp); body.append(tm); }
     const pills = se ? [se.series === "coffee-collab" ? "Coffee Collab" : se.series === "live-music" ? "Live Music" : "", ...(se.tags || [])].filter(Boolean) : [];
