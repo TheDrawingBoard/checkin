@@ -90,8 +90,8 @@ window.EVENTS = [
   },
 
   {
-    id: "harrison-new-frequency",
-    title: "Feature: Harrison - New Frequency",
+    id: "harrison-new-frequency",              // original show name; kept so links already shared still work
+    title: "Feature: Harrison - Sound & Form",
     photo: "images/photos/show-0703.webp",
     doors: "18:30",
     badgeLow: true,                            // date tag sits in the bottom corner so it doesn't cover the name on the flyer
@@ -99,14 +99,13 @@ window.EVENTS = [
     series: "live-music",
     featured: true,
     start: "2027-01-15T19:00",
-    end:   "2027-01-15T21:00",                 // end time is a guess (not shown on the cards), change if needed
     venue: "Chimera Cafe",
     address: "212 N Main St, Tulsa, OK 74103",
-    image: "images/harrison-new-frequency-flyer-16x9.webp",
+    image: "images/harrison-sound-and-form-flyer-16x9.webp",
     accent: "#720010",
     summary: "A night of live music featuring Harrison at Chimera Cafe.",
     description: [
-      "Join us Friday, January 15 at Chimera Cafe for Feature: Harrison - New Frequency, a night of live music with The Drawing Board. Doors open at 6:30 PM and the music starts at 7 PM."
+      "Join us Friday, January 15 at Chimera Cafe for Feature: Harrison - Sound & Form, a night of live music with The Drawing Board. Doors open at 6:30 PM and the music starts at 7 PM."
     ],
     lineup: ["Harrison"],
     details: [
